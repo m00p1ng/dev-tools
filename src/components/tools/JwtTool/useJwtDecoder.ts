@@ -6,7 +6,7 @@ export function useJwtDecoder() {
   const [input, setInput] = useLocalStorage("tool:jwt", "");
   const [parts, setParts] = useState<JwtParts | null>(null);
   const [error, setError] = useState("");
-  const [secret, setSecret] = useState("");
+  const [secret, setSecret] = useLocalStorage("tool:jwt:secret", "");
   const [isBase64Secret, setIsBase64Secret] = useState(false);
   const [sigVerified, setSigVerified] = useState<boolean | null>(null);
   const [payloadEditStr, setPayloadEditStr] = useState("");

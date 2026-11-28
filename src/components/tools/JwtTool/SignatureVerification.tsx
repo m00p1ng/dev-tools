@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import type { JwtParts } from "@/lib/tool-logic/security";
@@ -17,6 +18,7 @@ export function SignatureVerification({
   onSecretChange,
   onBase64SecretChange,
 }: SignatureVerificationProps) {
+  const [isSecretFocused, setIsSecretFocused] = useState(false);
   const supportsVerification = parts?.algorithm === "HS256";
 
   return (
@@ -39,7 +41,9 @@ export function SignatureVerification({
         </div>
         <input
           aria-label="JWT verification secret"
-          type="text"
+          type={isSecretFocused ? "text" : "password"}
+          onFocus={() => setIsSecretFocused(true)}
+          onBlur={() => setIsSecretFocused(false)}
           value={secret}
           onChange={(e) => onSecretChange(e.target.value)}
           placeholder="your-256-bit-secret"
