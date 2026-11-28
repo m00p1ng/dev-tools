@@ -15,6 +15,7 @@ import {
   Pipette,
   QrCode,
   Shuffle,
+  Disc3,
   Table,
   Timer,
   type LucideProps,
@@ -54,6 +55,7 @@ export const TOOLS: Tool[] = [
   { id: "lorem-ipsum", label: "Lorem Ipsum Generator", description: "Generate placeholder text", icon: AlignLeft, color: "text-pink-500", group: "Generators" },
   { id: "random-string", label: "Random String Generator", description: "Generate random strings with custom options", icon: Shuffle, color: "text-slate-400", group: "Generators" },
   { id: "qrcode", label: "QR Code Reader/Generator", description: "Generate and read QR codes", icon: QrCode, color: "text-violet-500", group: "Generators" },
+  { id: "spin-wheel", label: "Spin the Wheel", description: "Pick a random item from an editable wheel", icon: Disc3, color: "text-orange-500", group: "Generators" },
 ];
 
 export type ToolId = (typeof TOOLS)[number]["id"];

@@ -30,6 +30,7 @@ const TOOL_COMPONENTS: Partial<Record<ToolId, ComponentType>> = {
   "qrcode": lazyTool(() => import("./tools/QrCodeTool"), "QrCodeTool"),
   "color-picker": lazyTool(() => import("./tools/ColorPickerTool"), "ColorPickerTool"),
   "picsum": lazyTool(() => import("./tools/PicsumTool"), "PicsumTool"),
+  "spin-wheel": lazyTool(() => import("./tools/SpinWheelTool"), "SpinWheelTool"),
 };
 
 interface ToolContentProps {
