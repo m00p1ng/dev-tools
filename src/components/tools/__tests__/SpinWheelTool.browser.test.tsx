@@ -26,6 +26,55 @@ test("spins on click and reports the selected item", async () => {
   await vi.waitFor(() => expect(screen.getByRole("status").element().textContent).toBe("Result: Only choice"), { timeout: 6000 });
 });
 
+test("clicking during a spin starts another spin with a new result", async () => {
+  const screen = await render(<SpinWheelTool />);
+  await screen.getByRole("textbox", { name: "Edit list" }).fill("First\nSecond");
+  const random = vi.spyOn(Math, "random").mockReturnValueOnce(0).mockReturnValueOnce(0.99);
+  try {
+    const wheel = screen.getByRole("button", { name: "Spin the wheel" });
+    await wheel.click();
+    await expect.element(screen.getByRole("status")).toHaveTextContent("Spinning…");
+    await expect.element(wheel).toBeEnabled();
+    await wheel.click();
+    await vi.waitFor(() => expect(screen.getByRole("status").element().textContent).toBe("Result: Second"), { timeout: 6000 });
+  } finally {
+    random.mockRestore();
+  }
+});
+
+test("optionally excludes the selected item from future spins without editing the list", async () => {
+  const screen = await render(<SpinWheelTool />);
+  const list = screen.getByRole("textbox", { name: "Edit list" });
+  await list.fill("Only choice");
+  await screen.getByRole("checkbox", { name: "Remove result from future spins" }).click();
+  await screen.getByRole("button", { name: "Spin the wheel" }).click();
+  await vi.waitFor(() => expect(screen.getByRole("status").element().textContent).toBe("Result: Only choice"), { timeout: 6000 });
+  await expect.element(list).toHaveValue("Only choice");
+  await expect.element(screen.getByRole("button", { name: "Spin the wheel" })).toBeDisabled();
+  await screen.getByRole("button", { name: "Restore removed items" }).click();
+  await expect.element(screen.getByRole("button", { name: "Spin the wheel" })).toBeEnabled();
+});
+
+test("removes only the selected duplicate from future spins", async () => {
+  const screen = await render(<SpinWheelTool />);
+  const list = screen.getByRole("textbox", { name: "Edit list" });
+  await list.fill("A\nB");
+  await screen.getByRole("spinbutton", { name: "Number of duplicates" }).fill("2");
+  await expect.element(screen.getByRole("img", { name: "Wheel with 4 entries" })).toBeVisible();
+  await screen.getByRole("checkbox", { name: "Remove result from future spins" }).click();
+  const random = vi.spyOn(Math, "random").mockReturnValue(0.99);
+  try {
+    await screen.getByRole("button", { name: "Spin the wheel" }).click();
+    await vi.waitFor(() => expect(screen.getByRole("status").element().textContent).toBe("Result: B"), { timeout: 6000 });
+  } finally {
+    random.mockRestore();
+  }
+  await expect.element(list).toHaveValue("A\nB");
+  const wheel = screen.getByRole("img", { name: "Wheel with 3 entries" });
+  await expect.element(wheel).toBeVisible();
+  expect(wheel.element().textContent).toBe("ABA");
+});
+
 test("shuffles the existing list without replacing its entries", async () => {
   const screen = await render(<SpinWheelTool />);
   const list = screen.getByRole("textbox", { name: "Edit list" });

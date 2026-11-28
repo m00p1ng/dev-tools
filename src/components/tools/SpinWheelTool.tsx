@@ -63,15 +63,20 @@ export function SpinWheelTool() {
   const [duplicates, setDuplicates] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
-  const [pendingResult, setPendingResult] = useState<string | null>(null);
+  const [pendingResult, setPendingResult] = useState<{ label: string; key: string } | null>(null);
   const [result, setResult] = useState<string | null>(null);
+  const [removeResult, setRemoveResult] = useState(false);
+  const [excludedEntries, setExcludedEntries] = useState<Set<string>>(() => new Set());
 
   const items = useMemo(() => listText.split(/\r?\n/).map((item) => item.trim()).filter(Boolean), [listText]);
-  const entries = useMemo(() => Array.from({ length: duplicates }, () => items).flat(), [items, duplicates]);
+  const entries = useMemo(() => Array.from({ length: duplicates }, (_, copyIndex) => items.map((item, sourceIndex) => ({
+    label: item,
+    key: `${copyIndex}:${sourceIndex}`,
+  }))).flat().filter((entry) => !excludedEntries.has(entry.key)), [items, duplicates, excludedEntries]);
   const step = 360 / entries.length;
 
   function spin() {
-    if (!entries.length || spinning) return;
+    if (!entries.length) return;
     const index = Math.floor(Math.random() * entries.length);
     const center = -90 + (index + 0.5) * step;
     const desired = ((-center % 360) + 360) % 360;
@@ -86,34 +91,49 @@ export function SpinWheelTool() {
   function finishSpin() {
     if (!spinning) return;
     setSpinning(false);
-    setResult(pendingResult);
+    setResult(pendingResult?.label ?? null);
+    if (removeResult && pendingResult) {
+      setExcludedEntries((current) => new Set(current).add(pendingResult.key));
+    }
     setPendingResult(null);
   }
 
   function editList(event: ChangeEvent<HTMLTextAreaElement>) {
     setListText(event.target.value);
     setResult(null);
+    setExcludedEntries(new Set());
   }
 
   function shuffleList() {
     setListText(shuffle(items).join("\n"));
     setResult(null);
+    setExcludedEntries(new Set());
   }
 
   function sortList() {
     setListText([...items].sort((a, b) => a.localeCompare(b)).join("\n"));
+    setExcludedEntries(new Set());
   }
 
   function clearList() {
     setListText("");
     setResult(null);
+    setExcludedEntries(new Set());
   }
 
   function changeDuplicates(event: ChangeEvent<HTMLInputElement>) {
     setDuplicates(Math.min(10, Math.max(1, Number(event.target.value) || 1)));
   }
 
-  const segments = entries.map((item, index) => <WheelSegment key={index} item={item} index={index} count={entries.length} step={step} />);
+  function changeRemoveResult(event: ChangeEvent<HTMLInputElement>) {
+    setRemoveResult(event.target.checked);
+  }
+
+  function restoreItems() {
+    setExcludedEntries(new Set());
+  }
+
+  const segments = entries.map((item, index) => <WheelSegment key={index} item={item.label} index={index} count={entries.length} step={step} />);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
@@ -123,7 +143,7 @@ export function SpinWheelTool() {
             type="button"
             className="block w-full cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed"
             onClick={spin}
-            disabled={!entries.length || spinning}
+            disabled={!entries.length}
             aria-label="Spin the wheel"
           >
             <svg
@@ -165,7 +185,7 @@ export function SpinWheelTool() {
             placeholder="One item per line"
             className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-          <p className="text-xs text-muted-foreground">One item per line · {items.length} items</p>
+          <p className="text-xs text-muted-foreground">One item per line · {entries.length} of {items.length * duplicates} entries on wheel</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -210,6 +230,11 @@ export function SpinWheelTool() {
           />
           <p className="text-xs text-muted-foreground">Repeat each list item on the wheel ({entries.length} segments).</p>
         </div>
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <input type="checkbox" checked={removeResult} onChange={changeRemoveResult} disabled={spinning} className="size-4 accent-primary" />
+          Remove result from future spins
+        </label>
+        {excludedEntries.size > 0 && <Button type="button" variant="outline" size="sm" disabled={spinning} onClick={restoreItems}>Restore removed items</Button>}
       </section>
     </div>
   );
